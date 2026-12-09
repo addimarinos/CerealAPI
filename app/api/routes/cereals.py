@@ -12,12 +12,12 @@ router = APIRouter(prefix="/cereals", tags=["cereals"])
 
 @router.get("", response_model=list[CerealRead])
 def get_cereals(request: Request , db: Session = Depends(get_db)):
-    filters = request.query_params
-    if filters is None:
-        return cereal_service.get_all(db)
+    try:
+        options = filter_parser.parse_cereal_query(request.query_params)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err)) from err
 
-    options = filter_parser.parse_cereal_query(filters)
-    return cereal_service.get_filtered_cereals(db, options)
+    return cereal_service.get_list_cereals(db, options)
 
 
 
