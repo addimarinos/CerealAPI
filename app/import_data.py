@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from app.db.base import Base
 from app.db.session import engine
 from app.models.cereal import Cereal
 

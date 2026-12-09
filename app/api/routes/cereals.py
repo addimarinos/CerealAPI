@@ -8,6 +8,9 @@ from app.services import cereal_service
 
 router = APIRouter(prefix="/cereals", tags=["cereals"])
 
+
+
+
 @router.get("/{cereal_id}", response_model=CerealRead)
 def get_cereal_by_id(cereal_id: int, db: Session = Depends(get_db)):
     cereal = cereal_service.get_cereal_by_id(db, cereal_id)

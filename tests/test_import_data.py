@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.db.base import Base
 from app.import_data import import_cereals, parse_cereal_csv
 from app.models.cereal import Cereal
 
@@ -48,6 +49,7 @@ def test_import_is_repeatable_and_updates_existing_cereal(tmp_path):
     )
 
     try:
+        Base.metadata.create_all(bind=db_engine)
         assert import_cereals(csv_path, db_engine) == 1
         csv_path.write_text(
             CSV_HEADER + CSV_TYPES + CSV_RECORD.replace(";100;2;1;", ";110;2;1;"),
