@@ -1,13 +1,23 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Request
 from sqlalchemy.orm import Session
 
-from app.schemas.cereal import CerealRead
+from app.schemas.cereal import CerealRead, CerealWrite
 from app.db.session import get_db
 from app.services import cereal_service
+from app.api import filter_parser
 
 
 router = APIRouter(prefix="/cereals", tags=["cereals"])
 
+
+@router.get("", response_model=list[CerealRead])
+def get_cereals(request: Request , db: Session = Depends(get_db)):
+    filters = request.query_params
+    if filters is None:
+        return cereal_service.get_all(db)
+
+    options = filter_parser.parse_cereal_query(filters)
+    return cereal_service.get_filtered_cereals(db, options)
 
 
 
@@ -17,3 +27,18 @@ def get_cereal_by_id(cereal_id: int, db: Session = Depends(get_db)):
     if cereal is None:
         raise HTTPException(status_code=404, detail="Cereal not found")
     return cereal
+
+@router.post("", response_model=CerealRead)
+def post_update_cereal(payload: CerealWrite, db: Session = Depends(get_db)):
+    
+    if payload.id is None:
+        return cereal_service.create_cereal(db, payload)
+    
+    return cereal_service.update_cereal(db, payload.id, payload)
+
+@router.delete("/{cereal_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+def delete_cereal(cereal_id: int, db: Session = Depends(get_db)):
+    deleted = cereal_service.delete_cereal(db, cereal_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Cereal not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
