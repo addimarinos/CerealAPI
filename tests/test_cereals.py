@@ -5,6 +5,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
 from app.models.cereal import Cereal
+from app.schemas.cereal import CerealWrite
 from app.schemas.filters import (
     CerealQueryOptions,
     FilterCondition,
@@ -14,6 +15,7 @@ from app.schemas.filters import (
     SortField,
 )
 from app.services.cereal_service import (
+    create_cereal,
     delete_cereal,
     get_cereal_by_id,
     get_list_cereals,
@@ -93,6 +95,55 @@ def test_delete_cereal_returns_true_when_cereal_exists(db_session):
 
 def test_delete_cereal_returns_false_when_cereal_is_missing(db_session):
     assert delete_cereal(db_session, 999) is False
+
+
+def _cereal_write(**overrides):
+    data = {
+        "name": "Created Cereal",
+        "mfr": "K",
+        "cereal_type": "C",
+        "calories": 100,
+        "protein": 2,
+        "fat": 1,
+        "sodium": 150,
+        "fiber": None,
+        "carbo": 12.0,
+        "sugars": None,
+        "potass": 90,
+        "vitamins": 25,
+        "shelf": 2,
+        "weight": 1.0,
+        "cups": 0.75,
+        "rating": 42.5,
+    }
+    data.update(overrides)
+    return CerealWrite(**data)
+
+
+@pytest.mark.parametrize("requested_id", [None, 999])
+def test_create_cereal_persists_payload_and_uses_database_id(
+    db_session, requested_id
+):
+    payload = _cereal_write(id=requested_id)
+
+    result = create_cereal(db_session, payload)
+
+    assert result.id is not None
+    if requested_id is not None:
+        assert result.id != requested_id
+
+    expected_values = payload.model_dump(exclude={"id"})
+    result_values = CerealWrite.model_validate(result).model_dump(exclude={"id"})
+    assert result_values == expected_values
+
+    cereal_id = result.id
+    db_session.expunge(result)
+    persisted_cereal = db_session.get(Cereal, cereal_id)
+    assert persisted_cereal is not None
+    assert (
+        CerealWrite.model_validate(persisted_cereal).model_dump(exclude={"id"})
+        == expected_values
+    )
 
 
 def _add_sortable_cereals(db_session):
