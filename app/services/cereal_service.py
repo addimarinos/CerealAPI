@@ -49,7 +49,13 @@ def get_cereal_by_id(db: Session, cereal_id: int) -> Cereal | None:
     return db.get(Cereal, cereal_id)
 
 def create_cereal(db: Session, new_cereal: CerealWrite):
-    return 
+    data = new_cereal.model_dump(exclude={"id"})
+
+    cereal = Cereal(**data)
+    db.add(cereal)
+    db.commit()
+    db.refresh(cereal)
+    return cereal
 
 def update_cereal(db: Session, cereal_id: int, updated_cereal: CerealWrite):
     return

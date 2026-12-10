@@ -27,12 +27,20 @@ def get_cereal_by_id(cereal_id: int, db: Session = Depends(get_db)):
     return cereal
 
 @router.post("", response_model=CerealRead)
-def post_update_cereal(payload: CerealWrite, db: Session = Depends(get_db)):
+def post_update_cereal(payload: CerealWrite, response: Response, db: Session = Depends(get_db)):
     
     if payload.id is None:
-        return cereal_service.create_cereal(db, payload)
+        cereal = cereal_service.create_cereal(db, payload)
+        response.status_code = status.HTTP_201_CREATED
+        return cereal
     
-    return cereal_service.update_cereal(db, payload.id, payload)
+    cereal = cereal_service.update_cereal(db, payload.id, payload)
+    if cereal is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot create a cereal with a chosen ID"
+        )
+    return cereal
 
 @router.delete("/{cereal_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
 def delete_cereal(cereal_id: int, db: Session = Depends(get_db)):
