@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -29,8 +31,8 @@ class CerealWrite(BaseModel):
 
     id: int | None = None
     name: str
-    mfr: str
-    cereal_type: str = Field(serialization_alias="type")
+    mfr: Literal["A", "G", "K", "N", "P", "Q", "R"]
+    cereal_type: Literal["C", "H"] = Field(serialization_alias="type")
 
     calories: int
     protein: int

@@ -1,0 +1,180 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.db.base import Base
+from app.db.session import get_db
+from app.main import app
+from app.models.cereal import Cereal
+
+
+@pytest.fixture
+def client():
+    test_engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=test_engine)
+
+    def override_get_db():
+        with Session(test_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+    test_engine.dispose()
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"fat__gte": "high"},
+        {"unknown": "1"},
+        {"mfr__gt": "K"},
+        {"mfr": "X"},
+        {"type": "warm"},
+        {"sort_by": "unknown"},
+        {"sort_by": "fat", "sort_direction": "sideways"},
+        {"sort_direction": "desc"},
+        {"sort_by": ""},
+        {"sort_direction": ""},
+    ],
+)
+def test_get_cereals_returns_422_for_invalid_filters(client, params):
+    response = client.get("/cereals", params=params)
+
+    assert response.status_code == 422
+
+
+def test_get_cereal_returns_422_for_non_integer_id(client):
+    response = client.get("/cereals/not-an-id")
+
+    assert response.status_code == 422
+
+
+def test_get_cereal_returns_404_for_missing_integer_id(client):
+    response = client.get("/cereals/999")
+
+    assert response.status_code == 404
+
+
+def test_delete_cereal_returns_404_for_missing_integer_id(client):
+    response = client.delete("/cereals/999")
+
+    assert response.status_code == 404
+
+
+def test_post_cereal_returns_422_for_invalid_request_body(client):
+    response = client.post(
+        "/cereals",
+        json={
+            "name": "Invalid Cereal",
+            "mfr": "K",
+            "cereal_type": "C",
+            "calories": "not-a-number",
+            "protein": 2,
+            "fat": 1,
+            "sodium": 150,
+            "fiber": 2.5,
+            "carbo": 12,
+            "sugars": 8,
+            "potass": 90,
+            "vitamins": 25,
+            "shelf": 2,
+            "weight": 1,
+            "cups": 0.75,
+            "rating": 42.5,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+def test_post_cereal_returns_409_for_unknown_supplied_id(client):
+    response = client.post(
+        "/cereals",
+        json={
+            "id": 999,
+            "name": "Unknown ID Cereal",
+            "mfr": "K",
+            "cereal_type": "C",
+            "calories": 100,
+            "protein": 2,
+            "fat": 1,
+            "sodium": 150,
+            "fiber": 2.5,
+            "carbo": 12,
+            "sugars": 8,
+            "potass": 90,
+            "vitamins": 25,
+            "shelf": 2,
+            "weight": 1,
+            "cups": 0.75,
+            "rating": 42.5,
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_post_cereal_returns_422_when_required_field_is_missing(client):
+    response = client.post(
+        "/cereals",
+        json={
+            "mfr": "K",
+            "cereal_type": "C",
+            "calories": 100,
+            "protein": 2,
+            "fat": 1,
+            "sodium": 150,
+            "fiber": 2.5,
+            "carbo": 12,
+            "sugars": 8,
+            "potass": 90,
+            "vitamins": 25,
+            "shelf": 2,
+            "weight": 1,
+            "cups": 0.75,
+            "rating": 42.5,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("mfr", "X"),
+        ("cereal_type", "warm"),
+    ],
+)
+def test_post_cereal_returns_422_for_unsupported_categories(client, field, value):
+    body = {
+        "name": "Invalid Cereal",
+        "mfr": "K",
+        "cereal_type": "C",
+        "calories": 100,
+        "protein": 2,
+        "fat": 1,
+        "sodium": 150,
+        "fiber": 2.5,
+        "carbo": 12,
+        "sugars": 8,
+        "potass": 90,
+        "vitamins": 25,
+        "shelf": 2,
+        "weight": 1,
+        "cups": 0.75,
+        "rating": 42.5,
+    }
+    body[field] = value
+
+    response = client.post("/cereals", json=body)
+
+    assert response.status_code == 422

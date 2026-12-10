@@ -15,7 +15,10 @@ def get_cereals(request: Request , db: Session = Depends(get_db)):
     try:
         options = filter_parser.parse_cereal_query(request.query_params)
     except ValueError as err:
-        raise HTTPException(status_code=422, detail=str(err)) from err
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, 
+            detail=str(err)
+        ) from err
 
     return cereal_service.get_list_cereals(db, options)
 
@@ -23,7 +26,10 @@ def get_cereals(request: Request , db: Session = Depends(get_db)):
 def get_cereal_by_id(cereal_id: int, db: Session = Depends(get_db)):
     cereal = cereal_service.get_cereal_by_id(db, cereal_id)
     if cereal is None:
-        raise HTTPException(status_code=404, detail="Cereal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Cereal not found"
+            )
     return cereal
 
 @router.post("", response_model=CerealRead)
@@ -46,5 +52,8 @@ def post_update_cereal(payload: CerealWrite, response: Response, db: Session = D
 def delete_cereal(cereal_id: int, db: Session = Depends(get_db)):
     deleted = cereal_service.delete_cereal(db, cereal_id)
     if not deleted:
-        raise HTTPException(status_code=404, detail="Cereal not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Cereal not found"
+            )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
