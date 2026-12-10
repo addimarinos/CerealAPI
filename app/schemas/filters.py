@@ -29,6 +29,7 @@ class FilterOperator(str, Enum):
     GTE = "gte"
     LT = "lt"
     LTE = "lte"
+    CONTAINS = "contains"
 
 
 class SortField(str, Enum):
@@ -92,6 +93,10 @@ class FilterCondition(BaseModel):
 
     @model_validator(mode="after")
     def validate_field_operator_value(self) -> "FilterCondition":
+        if self.operator == FilterOperator.CONTAINS and self.field != FilterField.NAME:
+            raise ValueError(
+                f"Operator contains is only valid for the name field "
+            )
         if self.field in NUMERIC_FIELDS:
             if isinstance(self.value, bool) or not isinstance(self.value, (int, float)):
                 raise ValueError(f"{self.field.value} requires a numeric value")
