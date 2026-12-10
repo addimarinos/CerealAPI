@@ -58,7 +58,17 @@ def create_cereal(db: Session, new_cereal: CerealWrite):
     return cereal
 
 def update_cereal(db: Session, cereal_id: int, updated_cereal: CerealWrite):
-    return
+    cereal = db.get(Cereal, cereal_id)
+    if cereal is None:
+        return None
+
+    data = updated_cereal.model_dump(exclude={"id"})
+    for field, value in data.items():
+        setattr(cereal, field, value)
+
+    db.commit()
+    db.refresh(cereal)
+    return cereal
 
 def delete_cereal(db: Session, cereal_id: int) -> bool:
     cereal = db.get(Cereal, cereal_id)
