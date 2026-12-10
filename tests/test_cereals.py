@@ -1,5 +1,6 @@
 import pytest
 from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -64,6 +65,76 @@ def test_get_cereal_by_id_returns_existing_cereal(db_session):
 
 def test_get_cereal_by_id_returns_none_when_missing(db_session):
     assert get_cereal_by_id(db_session, 999) is None
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("shelf", 0),
+        ("shelf", 4),
+        ("vitamins", -1),
+        ("vitamins", 75),
+    ],
+)
+def test_database_rejects_invalid_shelf_or_vitamins(db_session, field, value):
+    cereal_data = {
+        "name": "Constraint Test Cereal",
+        "mfr": "K",
+        "cereal_type": "C",
+        "calories": 100,
+        "protein": 2,
+        "fat": 1,
+        "sodium": 150,
+        "fiber": 2.5,
+        "carbo": 12,
+        "sugars": 8,
+        "potass": 90,
+        "vitamins": 25,
+        "shelf": 2,
+        "weight": 1,
+        "cups": 0.75,
+        "rating": 42.5,
+    }
+    cereal_data[field] = value
+    db_session.add(Cereal(**cereal_data))
+
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+
+    db_session.rollback()
+
+
+@pytest.mark.parametrize(
+    ("field", "values"),
+    [
+        ("shelf", [1, 2, 3]),
+        ("vitamins", [0, 25, 50, 100]),
+    ],
+)
+def test_database_accepts_allowed_shelf_and_vitamins(db_session, field, values):
+    for index, value in enumerate(values):
+        cereal_data = {
+            "name": f"Allowed Value Cereal {field} {value}",
+            "mfr": "K",
+            "cereal_type": "C",
+            "calories": 100,
+            "protein": 2,
+            "fat": 1,
+            "sodium": 150,
+            "fiber": 2.5,
+            "carbo": 12,
+            "sugars": 8,
+            "potass": 90,
+            "vitamins": 25,
+            "shelf": 2,
+            "weight": 1,
+            "cups": 0.75,
+            "rating": 42.5,
+        }
+        cereal_data[field] = value
+        db_session.add(Cereal(**cereal_data))
+
+    db_session.commit()
 
 
 def test_delete_cereal_returns_true_when_cereal_exists(db_session):

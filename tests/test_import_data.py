@@ -105,3 +105,53 @@ def test_parser_rejects_non_csv_files(tmp_path):
 
     with pytest.raises(ValueError, match="must be a .csv file"):
         parse_cereal_csv(input_path)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error"),
+    [
+        ("shelf", "0", "Invalid display shelf"),
+        ("shelf", "4", "Invalid display shelf"),
+        ("vitamins", "-1", "Invalid vitamin %"),
+        ("vitamins", "75", "Invalid vitamin %"),
+    ],
+)
+def test_parser_rejects_invalid_shelf_or_vitamins(
+    tmp_path, field, value, error
+):
+    csv_path = tmp_path / "invalid-values.csv"
+    columns = CSV_HEADER.strip().split(";")
+    values = CSV_RECORD.strip().split(";")
+    values[columns.index(field)] = value
+    csv_path.write_text(
+        CSV_HEADER + ";".join(values) + "\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=error):
+        parse_cereal_csv(csv_path)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("shelf", "1"),
+        ("shelf", "2"),
+        ("shelf", "3"),
+        ("vitamins", "0"),
+        ("vitamins", "25"),
+        ("vitamins", "50"),
+        ("vitamins", "100"),
+    ],
+)
+def test_parser_accepts_allowed_shelf_and_vitamins(tmp_path, field, value):
+    csv_path = tmp_path / "valid-values.csv"
+    columns = CSV_HEADER.strip().split(";")
+    values = CSV_RECORD.strip().split(";")
+    values[columns.index(field)] = value
+    csv_path.write_text(
+        CSV_HEADER + ";".join(values) + "\n",
+        encoding="utf-8",
+    )
+
+    assert len(parse_cereal_csv(csv_path)) == 1

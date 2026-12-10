@@ -178,3 +178,38 @@ def test_post_cereal_returns_422_for_unsupported_categories(client, field, value
     response = client.post("/cereals", json=body)
 
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("shelf", 0),
+        ("shelf", 4),
+        ("vitamins", -1),
+        ("vitamins", 75),
+    ],
+)
+def test_post_cereal_returns_422_for_invalid_shelf_or_vitamins(client, field, value):
+    body = {
+        "name": "Invalid Nutrient Cereal",
+        "mfr": "K",
+        "cereal_type": "C",
+        "calories": 100,
+        "protein": 2,
+        "fat": 1,
+        "sodium": 150,
+        "fiber": 2.5,
+        "carbo": 12,
+        "sugars": 8,
+        "potass": 90,
+        "vitamins": 25,
+        "shelf": 2,
+        "weight": 1,
+        "cups": 0.75,
+        "rating": 42.5,
+    }
+    body[field] = value
+
+    response = client.post("/cereals", json=body)
+
+    assert response.status_code == 422
