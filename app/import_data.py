@@ -79,6 +79,8 @@ def parse_cereal_csv(
             name = (row["name"] or "").strip()
             manufacturer = (row["mfr"] or "").strip()
             cereal_type = (row["type"] or "").strip()
+            shelf = row["shelf"]
+            vitamins = row["vitamins"]
             if not name:
                 raise ValueError(f"Missing cereal name on line {line_number}")
             if name in seen_names:
@@ -90,6 +92,14 @@ def parse_cereal_csv(
             if cereal_type not in CEREAL_TYPES:
                 raise ValueError(
                     f"Invalid cereal type {cereal_type!r} on line {line_number}"
+                )
+            if shelf not in [1,2,3]:
+                raise ValueError(
+                    f"Invalid display shelf: {shelf} on line {line_number}. Can only be 1, 2 or 3"
+                )
+            if vitamins not in [0,25,50,100]:
+                raise ValueError(
+                    f"Invalid vitamin %: {vitamins} on line {line_number}. Can only be 0, 25, 50 or 100"
                 )
 
             record: dict[str, str | int | float | None] = {

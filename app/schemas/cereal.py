@@ -42,8 +42,8 @@ class CerealWrite(BaseModel):
     carbo: float | None
     sugars: int | None
     potass: int | None
-    vitamins: int
-    shelf: int
+    vitamins: Literal[0, 25, 50, 100]
+    shelf: Literal[1, 2, 3]
     weight: float
     cups: float
     rating: float
