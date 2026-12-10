@@ -15,12 +15,13 @@ def create_cereal(db: Session, new_cereal: CerealWrite):
 def update_cereal(db: Session, cereal_id: int, updated_cereal: CerealWrite):
     return
 
-def delete_cereal(db: Session, cereal_id: int):
+def delete_cereal(db: Session, cereal_id: int) -> bool:
     cereal = db.get(Cereal, cereal_id)
     if cereal is None:
         return False
     db.delete(cereal)
-    return
+    db.commit()
+    return True
 
 def get_list_cereals(db: Session, filters: CerealQueryOptions):
     return
