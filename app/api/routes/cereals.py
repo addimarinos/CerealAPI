@@ -19,8 +19,6 @@ def get_cereals(request: Request , db: Session = Depends(get_db)):
 
     return cereal_service.get_list_cereals(db, options)
 
-
-
 @router.get("/{cereal_id}", response_model=CerealRead)
 def get_cereal_by_id(cereal_id: int, db: Session = Depends(get_db)):
     cereal = cereal_service.get_cereal_by_id(db, cereal_id)
