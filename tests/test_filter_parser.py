@@ -20,7 +20,7 @@ def test_parses_multiple_filters_and_sort_options():
     options = parse_cereal_query(
         {
             "fat__gte": "1.5",
-            "type": "cold",
+            "type": "C",
             "sort_by": "rating",
             "sort_direction": "desc",
         }
@@ -28,7 +28,7 @@ def test_parses_multiple_filters_and_sort_options():
 
     assert [(item.field, item.operator, item.value) for item in options.filters] == [
         (FilterField.FAT, FilterOperator.GTE, 1.5),
-        (FilterField.TYPE, FilterOperator.EQ, "cold"),
+        (FilterField.TYPE, FilterOperator.EQ, "C"),
     ]
     assert options.sort_by is SortField.RATING
     assert options.sort_direction is SortDirection.DESC
@@ -57,7 +57,7 @@ def test_rejects_unsupported_filter_operator():
 
 def test_rejects_range_operator_for_string_filter():
     with pytest.raises(ValueError, match="not valid for string field"):
-        parse_cereal_query({"type__gte": "cold"})
+        parse_cereal_query({"type__gte": "C"})
 
 
 def test_rejects_invalid_sort_field():

@@ -106,8 +106,8 @@ class FilterCondition(BaseModel):
 
         if self.field == FilterField.MFR and self.value not in MANUFACTURERS:
             raise ValueError(f"Invalid manufacturer code: {self.value!r}")
-        if self.field == FilterField.TYPE and self.value not in {"cold", "hot"}:
-            raise ValueError("type must be 'cold' or 'hot'")
+        if self.field == FilterField.TYPE and self.value not in {"C", "H"}:
+            raise ValueError("type must be 'C' for cold or 'H' for hot")
         if self.field == FilterField.NAME and not self.value.strip():
             raise ValueError("name filter cannot be empty")
 

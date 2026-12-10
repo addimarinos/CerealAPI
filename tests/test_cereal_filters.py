@@ -36,7 +36,7 @@ def test_numeric_filter_accepts_integer_or_float_values(field, value):
     [
         ("mfr", "eq", "K"),
         ("mfr", "ne", "G"),
-        ("type", "ne", "hot"),
+        ("type", "ne", "H"),
     ],
 )
 def test_string_filters_accept_equality_operators(field, operator, value):
@@ -48,7 +48,7 @@ def test_string_filters_accept_equality_operators(field, operator, value):
 @pytest.mark.parametrize(
     ("field", "operator", "value"),
     [
-        ("type", "gte", "cold"),
+        ("type", "gte", "C"),
         ("type", "eq", "warm"),
         ("mfr", "eq", "X"),
         ("fat", "lt", "1"),
@@ -64,7 +64,7 @@ def test_query_options_hold_multiple_filters_and_sorting():
     options = CerealQueryOptions(
         filters=[
             {"field": "fat", "operator": "gte", "value": 1},
-            {"field": "type", "value": "cold"},
+            {"field": "type", "value": "C"},
         ],
         sort_by="rating",
         sort_direction="desc",
