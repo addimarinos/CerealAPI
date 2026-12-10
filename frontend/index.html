@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cereal API — UAT workbench</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Cereal API workbench home">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span>Cereal <span class="brand-light">Workbench</span></span>
+      </a>
+      <span class="topbar-note">User acceptance testing</span>
+    </header>
+
+    <main class="page">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">API testing workspace</p>
+          <h1>Your cereal catalog</h1>
+          <p class="intro-copy">Browse records, try filters, and check the create, edit, and delete flows.</p>
+        </div>
+        <button class="button button-primary" id="add-cereal" type="button">
+          <span aria-hidden="true">＋</span> Add cereal
+        </button>
+      </section>
+
+      <section class="catalog panel" aria-labelledby="catalog-title">
+        <div class="section-heading catalog-heading">
+          <div>
+            <h2 id="catalog-title">Cereal records <span class="record-count" id="record-count">—</span></h2>
+            <p>Filter and sort the records returned by the API.</p>
+          </div>
+          <div class="catalog-tools">
+            <span class="connection-status" id="connection-status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="status-label">Checking API…</span>
+            </span>
+            <button class="button button-quiet" id="refresh-cereals" type="button" aria-label="Refresh cereals">
+              <span aria-hidden="true">↻</span> Refresh
+            </button>
+          </div>
+        </div>
+
+        <form class="filters" id="filter-form">
+          <div class="id-lookup">
+            <div class="id-lookup-copy">
+              <label for="cereal-id-search">Get cereal by ID</label>
+              <span>Fetch one record directly.</span>
+            </div>
+            <div class="id-lookup-control">
+              <input id="cereal-id-search" type="number" min="1" step="1" placeholder="Enter cereal ID" aria-label="Cereal ID">
+              <button class="button button-dark" id="get-cereal-by-id" type="button">Get by ID</button>
+            </div>
+          </div>
+          <div class="name-search">
+            <div class="name-search-copy">
+              <label for="name-search">Search by cereal name</label>
+              <span>Exact match</span>
+            </div>
+            <div class="name-search-control">
+              <input id="name-search" type="search" placeholder="e.g. Cheerios" autocomplete="off">
+              <button class="button button-dark" id="search-name" type="button">Search</button>
+            </div>
+          </div>
+          <div class="filter-builder-heading">
+            <div>
+              <h3>Filters</h3>
+              <p>Combine conditions to narrow the results.</p>
+            </div>
+            <button class="button button-quiet" id="add-filter" type="button">＋ Add condition</button>
+          </div>
+          <div class="filter-conditions" id="filter-conditions"></div>
+          <div class="filter-controls">
+            <div class="filter-field">
+              <label for="sort-by">Sort by</label>
+              <select id="sort-by" name="sort_by">
+                <option value="name">Name</option>
+                <option value="id">ID</option>
+                <option value="mfr">Manufacturer</option>
+                <option value="type">Type</option>
+                <option value="calories">Calories</option>
+                <option value="protein">Protein</option>
+                <option value="fat">Fat</option>
+                <option value="sodium">Sodium</option>
+                <option value="fiber">Fiber</option>
+                <option value="carbo">Carbohydrates</option>
+                <option value="sugars">Sugars</option>
+                <option value="potass">Potassium</option>
+                <option value="vitamins">Vitamins</option>
+                <option value="shelf">Shelf</option>
+                <option value="weight">Weight</option>
+                <option value="cups">Cups</option>
+                <option value="rating">Rating</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="sort-direction">Order</label>
+              <select id="sort-direction" name="sort_direction">
+                <option value="asc">Ascending</option>
+                <option value="desc">Descending</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="manufacturer-filter">Manufacturer</label>
+              <select id="manufacturer-filter" name="manufacturer_filter">
+                <option value="">All manufacturers</option>
+                <option value="A">American Home Food Products</option>
+                <option value="G">General Mills</option>
+                <option value="K">Kellogg's</option>
+                <option value="N">Nabisco</option>
+                <option value="P">Post</option>
+                <option value="Q">Quaker Oats</option>
+                <option value="R">Ralston Purina</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button class="button button-quiet" id="clear-filters" type="button">Clear filters</button>
+            <button class="button button-dark filter-submit" type="submit">Apply filters</button>
+          </div>
+        </form>
+
+        <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Name</th>
+                <th scope="col">Manufacturer</th>
+                <th scope="col">Type</th>
+                <th scope="col" class="numeric">Calories</th>
+                <th scope="col" class="numeric">Protein</th>
+                <th scope="col" class="numeric">Fat</th>
+                <th scope="col" class="numeric">Sodium</th>
+                <th scope="col" class="numeric">Fiber</th>
+                <th scope="col" class="numeric">Carbo</th>
+                <th scope="col" class="numeric">Sugars</th>
+                <th scope="col" class="numeric">Potass</th>
+                <th scope="col" class="numeric">Vitamins</th>
+                <th scope="col" class="numeric">Shelf</th>
+                <th scope="col" class="numeric">Weight</th>
+                <th scope="col" class="numeric">Cups</th>
+                <th scope="col" class="numeric">Rating</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="cereal-rows">
+              <tr><td class="table-message" colspan="18">Loading cereals…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <p class="page-footnote">Changes made here are sent directly to your API and database.</p>
+    </main>
+
+    <dialog class="editor" id="cereal-dialog" aria-labelledby="dialog-title">
+      <form id="cereal-form">
+        <div class="dialog-header">
+          <div>
+            <p class="eyebrow">Cereal record</p>
+            <h2 id="dialog-title">Add a cereal</h2>
+          </div>
+          <button class="icon-button" id="close-dialog" type="button" aria-label="Close form">×</button>
+        </div>
+        <p class="dialog-intro">Fields marked with * are required. Leave optional nutrient values blank if unknown.</p>
+        <div class="form-grid">
+          <label class="form-field span-two" for="cereal-name">
+            <span>Name *</span>
+            <input id="cereal-name" name="name" type="text" maxlength="120" required>
+          </label>
+          <label class="form-field" for="cereal-mfr">
+            <span>Manufacturer *</span>
+            <select id="cereal-mfr" name="mfr" required>
+              <option value="A">American Home Food Products</option>
+              <option value="G">General Mills</option>
+              <option value="K">Kellogg's</option>
+              <option value="N">Nabisco</option>
+              <option value="P">Post</option>
+              <option value="Q">Quaker Oats</option>
+              <option value="R">Ralston Purina</option>
+            </select>
+          </label>
+          <label class="form-field" for="cereal-type">
+            <span>Type *</span>
+            <select id="cereal-type" name="cereal_type" required>
+              <option value="C">Cold</option>
+              <option value="H">Hot</option>
+            </select>
+          </label>
+          <label class="form-field" for="calories"><span>Calories *</span><input id="calories" name="calories" type="number" step="1" min="0" required></label>
+          <label class="form-field" for="protein"><span>Protein (g) *</span><input id="protein" name="protein" type="number" step="1" min="0" required></label>
+          <label class="form-field" for="fat"><span>Fat (g) *</span><input id="fat" name="fat" type="number" step="1" min="0" required></label>
+          <label class="form-field" for="sodium"><span>Sodium (mg) *</span><input id="sodium" name="sodium" type="number" step="1" min="0" required></label>
+          <label class="form-field" for="fiber"><span>Fiber (g)</span><input id="fiber" name="fiber" type="number" step="any" min="0"></label>
+          <label class="form-field" for="carbo"><span>Carbohydrates (g)</span><input id="carbo" name="carbo" type="number" step="any" min="0"></label>
+          <label class="form-field" for="sugars"><span>Sugars (g)</span><input id="sugars" name="sugars" type="number" step="1" min="0"></label>
+          <label class="form-field" for="potass"><span>Potassium (mg)</span><input id="potass" name="potass" type="number" step="1" min="0"></label>
+          <label class="form-field" for="vitamins">
+            <span>Vitamins (%) *</span>
+            <select id="vitamins" name="vitamins" required>
+              <option value="" selected disabled>Choose a value</option>
+              <option value="0">0%</option>
+              <option value="25">25%</option>
+              <option value="50">50%</option>
+              <option value="100">100%</option>
+            </select>
+          </label>
+          <label class="form-field" for="shelf">
+            <span>Shelf *</span>
+            <select id="shelf" name="shelf" required>
+              <option value="" selected disabled>Choose a shelf</option>
+              <option value="1">Shelf 1</option>
+              <option value="2">Shelf 2</option>
+              <option value="3">Shelf 3</option>
+            </select>
+          </label>
+          <label class="form-field" for="weight"><span>Weight (oz) *</span><input id="weight" name="weight" type="number" step="any" min="0" required></label>
+          <label class="form-field" for="cups"><span>Cups per serving *</span><input id="cups" name="cups" type="number" step="any" min="0" required></label>
+          <label class="form-field span-two" for="rating"><span>Rating *</span><input id="rating" name="rating" type="number" step="any" min="0" required></label>
+        </div>
+        <div class="dialog-actions">
+          <button class="button button-quiet" id="cancel-dialog" type="button">Cancel</button>
+          <button class="button button-primary" id="save-cereal" type="submit">Save cereal</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
