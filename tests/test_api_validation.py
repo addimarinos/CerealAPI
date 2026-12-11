@@ -4,6 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
+from app.api.routes.cereals import require_authenticated_user
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -64,9 +65,16 @@ def test_get_cereal_returns_404_for_missing_integer_id(client):
 
 
 def test_delete_cereal_returns_404_for_missing_integer_id(client):
+    app.dependency_overrides[require_authenticated_user] = lambda: None
     response = client.delete("/cereals/999")
 
     assert response.status_code == 404
+
+
+def test_delete_cereal_requires_authentication(client):
+    response = client.delete("/cereals/999")
+
+    assert response.status_code == 401
 
 
 def test_post_cereal_returns_422_for_invalid_request_body(client):
