@@ -9,7 +9,7 @@ class UsernameAlreadyExists(Exception): pass
 
 
 def create_user(db: Session, username: str, pwd: str) -> User | None:
-    if not username or not pwd:
+    if not username or not pwd or not (16 <= len(pwd) <= 64):
         return None
 
     username_exists = db.scalar(
@@ -38,7 +38,7 @@ def create_user(db: Session, username: str, pwd: str) -> User | None:
 
 
 def auth_user(db: Session, username: str, pwd: str) -> User | None:
-    if not username or not pwd:
+    if not username or not pwd or not (16 <= len(pwd) <= 64):
             return None
     
     user = db.scalar(
