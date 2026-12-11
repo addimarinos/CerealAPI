@@ -4,11 +4,24 @@ from sqlalchemy.orm import Session
 from app.schemas.cereal import CerealRead, CerealWrite
 from app.db.session import get_db
 from app.services import cereal_service
+from app.services import auth_service
 from app.api import filter_parser
 
 
 router = APIRouter(prefix="/cereals", tags=["cereals"])
 
+
+def require_authenticated_user(
+        request: Request,
+        db: Session = Depends(get_db)
+) -> None:
+    session_token = request.cookies.get("session")
+
+    if not session_token or not auth_service.is_valid_session(db, session_token):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Login required"
+        )
 
 @router.get("", response_model=list[CerealRead])
 def get_cereals(request: Request , db: Session = Depends(get_db)):
@@ -48,7 +61,12 @@ def post_update_cereal(payload: CerealWrite, response: Response, db: Session = D
         )
     return cereal
 
-@router.delete("/{cereal_id}", status_code=status.HTTP_204_NO_CONTENT, response_class=Response)
+@router.delete(
+    "/{cereal_id}", 
+    status_code=status.HTTP_204_NO_CONTENT, 
+    response_class=Response,
+    dependencies=[Depends(require_authenticated_user)]
+)
 def delete_cereal(cereal_id: int, db: Session = Depends(get_db)):
     deleted = cereal_service.delete_cereal(db, cereal_id)
     if not deleted:
