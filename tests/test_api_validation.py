@@ -76,8 +76,13 @@ def test_delete_cereal_requires_authentication(client):
 
     assert response.status_code == 401
 
+def test_post_cereal_requires_authentication(client):
+    response = client.post("/cereals")
+
+    assert response.status_code == 401
 
 def test_post_cereal_returns_422_for_invalid_request_body(client):
+    app.dependency_overrides[require_authenticated_user] = lambda: None
     response = client.post(
         "/cereals",
         json={
@@ -104,6 +109,7 @@ def test_post_cereal_returns_422_for_invalid_request_body(client):
 
 
 def test_post_cereal_returns_409_for_unknown_supplied_id(client):
+    app.dependency_overrides[require_authenticated_user] = lambda: None
     response = client.post(
         "/cereals",
         json={
@@ -131,6 +137,7 @@ def test_post_cereal_returns_409_for_unknown_supplied_id(client):
 
 
 def test_post_cereal_returns_422_when_required_field_is_missing(client):
+    app.dependency_overrides[require_authenticated_user] = lambda: None
     response = client.post(
         "/cereals",
         json={
@@ -163,6 +170,7 @@ def test_post_cereal_returns_422_when_required_field_is_missing(client):
     ],
 )
 def test_post_cereal_returns_422_for_unsupported_categories(client, field, value):
+    app.dependency_overrides[require_authenticated_user] = lambda: None
     body = {
         "name": "Invalid Cereal",
         "mfr": "K",
@@ -198,6 +206,7 @@ def test_post_cereal_returns_422_for_unsupported_categories(client, field, value
     ],
 )
 def test_post_cereal_returns_422_for_invalid_shelf_or_vitamins(client, field, value):
+    app.dependency_overrides[require_authenticated_user] = lambda: None
     body = {
         "name": "Invalid Nutrient Cereal",
         "mfr": "K",

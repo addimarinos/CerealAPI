@@ -48,7 +48,8 @@ FILTER_FIELD_MAPPING = {
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"}
 
-DATA_DIR_PICS = Path("data/Cereal Pictures")
+DATA_DIR_PICS = Path(__file__).resolve().parents[2] / "data" / "Cereal Pictures"
+
 
 
 
