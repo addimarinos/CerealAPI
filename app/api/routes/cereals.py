@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status, Request
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.schemas.cereal import CerealRead, CerealWrite
@@ -45,7 +46,16 @@ def get_cereal_by_id(cereal_id: int, db: Session = Depends(get_db)):
             )
     return cereal
 
-
+@router.get("/{cereal_id}/picture", response_class=FileResponse)
+def get_picture_by_id(cereal_id: int, db: Session = Depends(get_db)):
+    path = cereal_service.get_picture_by_id(db, cereal_id)
+    if path is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, 
+            detail="Cereal or picture not found"
+            )
+    
+    return FileResponse(path)
 
 @router.post(
     "", 

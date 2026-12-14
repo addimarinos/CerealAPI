@@ -1,3 +1,6 @@
+from pathlib import Path
+import re
+
 from sqlalchemy.orm import Session
 from sqlalchemy import insert, update, delete, select
 
@@ -42,6 +45,10 @@ FILTER_FIELD_MAPPING = {
     FilterField.CUPS: Cereal.cups,
     FilterField.RATING: Cereal.rating
 }
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"}
+
+DATA_DIR_PICS = Path("data/Cereal Pictures")
 
 
 
@@ -112,3 +119,21 @@ def get_list_cereals(db: Session, options: CerealQueryOptions):
         statement = statement.order_by(order)
     
     return db.scalars(statement).all()
+
+def get_picture_by_id(db: Session, cereal_id: int) -> Path | None:
+    cereal = db.get(Cereal, cereal_id)
+    if cereal is None:
+        return None
+
+    stripped_name = re.sub(r"\s+", "", cereal.name).lower()
+    
+    for file in DATA_DIR_PICS.iterdir():
+        if not file.is_file() or file.suffix.lower() not in IMAGE_EXTENSIONS:
+            continue
+
+        stripped_filename = re.sub(r"\s+", "", file.stem).lower()
+
+        if stripped_name == stripped_filename:
+            return file
+    
+    return None
