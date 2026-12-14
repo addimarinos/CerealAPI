@@ -94,6 +94,8 @@ def get_list_cereals(db: Session, options: CerealQueryOptions):
         column = FILTER_FIELD_MAPPING[condition.field]
 
         match condition.operator:
+            case FilterOperator.CONTAINS:
+                criteria.append(column.icontains(condition.value, autoescape=True))
             case FilterOperator.EQ:
                 criteria.append(column == condition.value)
             case FilterOperator.NE:

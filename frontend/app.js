@@ -51,6 +51,7 @@ const filterOperators = [
   ["gte", "Greater than or equal"],
   ["lt", "Less than"],
   ["lte", "Less than or equal"],
+  ["contains", "Contains"]
 ];
 
 const connectionStatus = document.querySelector("#connection-status");
@@ -151,8 +152,10 @@ function updateFilterOperators(row) {
   const operatorSelect = row.querySelector(".filter-operator-select");
   operatorSelect.replaceChildren();
   const availableOperators = numericFilterFields.has(field)
-    ? filterOperators
-    : filterOperators.slice(0, 2);
+    ? filterOperators.filter(([op]) => op !== "contains")
+    : field === "name"
+      ? filterOperators.filter(([op]) => ["eq", "ne", "contains"].includes(op))
+      : filterOperators.slice(0, 2);
   for (const [value, label] of availableOperators) {
     addOption(operatorSelect, value, label);
   }
@@ -205,8 +208,8 @@ function buildListParams() {
 
   const searchValue = nameSearchInput.value.trim();
   if (searchValue) {
-    params.set("name", searchValue);
-    usedKeys.add("name");
+    params.set("name__contains", searchValue);
+    usedKeys.add("name__contains");
   }
 
   for (const row of filterConditions.querySelectorAll(".filter-row")) {
