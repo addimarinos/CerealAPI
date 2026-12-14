@@ -4,11 +4,14 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes.cereals import router as cereals_router
+from app.api.routes.auth import router as auth_router
+
 
 app = FastAPI(title="Cereal API")
 
 
 app.include_router(cereals_router)
+app.include_router(auth_router)
 
 @app.get("/health")
 def health_check() -> dict[str, str]:

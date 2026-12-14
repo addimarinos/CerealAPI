@@ -7,7 +7,6 @@ from app.services import cereal_service
 from app.services import auth_service
 from app.api import filter_parser
 
-
 router = APIRouter(prefix="/cereals", tags=["cereals"])
 
 
@@ -22,6 +21,7 @@ def require_authenticated_user(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Login required"
         )
+
 
 @router.get("", response_model=list[CerealRead])
 def get_cereals(request: Request , db: Session = Depends(get_db)):
@@ -45,7 +45,13 @@ def get_cereal_by_id(cereal_id: int, db: Session = Depends(get_db)):
             )
     return cereal
 
-@router.post("", response_model=CerealRead)
+
+
+@router.post(
+    "", 
+    response_model=CerealRead,
+    dependencies=[Depends(require_authenticated_user)]
+)
 def post_update_cereal(payload: CerealWrite, response: Response, db: Session = Depends(get_db)):
     
     if payload.id is None:
