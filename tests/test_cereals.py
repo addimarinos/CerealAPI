@@ -303,6 +303,8 @@ def test_get_list_cereals_applies_numeric_filter_operators(
         (FilterField.NAME, FilterOperator.EQ, "Zeta", ["Zeta"]),
         (FilterField.NAME, FilterOperator.NE, "Zeta", ["Alpha"]),
         (FilterField.MFR, FilterOperator.EQ, "G", ["Alpha"]),
+        (FilterField.NAME, FilterOperator.CONTAINS, "et", ["Zeta"]),
+        (FilterField.NAME, FilterOperator.CONTAINS, "zE", ["Zeta"]),
     ],
 )
 def test_get_list_cereals_applies_string_filters(
@@ -420,6 +422,20 @@ def test_get_list_cereals_combines_filters_with_and(db_session):
 
     assert [cereal.name for cereal in result] == ["Zeta"]
 
+def test_get_list_cereals_contains_returns_empty_when_no_match(db_session):
+    _add_sortable_cereals(db_session)
+
+    options = CerealQueryOptions(
+        filters=[
+            FilterCondition(
+                field=FilterField.NAME,
+                operator=FilterOperator.CONTAINS,
+                value="corn",
+            )
+        ]
+    )
+
+    assert get_list_cereals(db_session, options) == []
 
 def test_get_list_cereals_returns_empty_list_when_no_cereal_matches(db_session):
     _add_sortable_cereals(db_session)

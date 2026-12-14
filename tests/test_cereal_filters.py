@@ -44,6 +44,15 @@ def test_string_filters_accept_equality_operators(field, operator, value):
 
     assert condition.operator.value == operator
 
+def test_name_filter_accepts_contains_operator():
+    condition = FilterCondition(
+        field="name",
+        operator="contains",
+        value="corn",
+    )
+
+    assert condition.field is FilterField.NAME
+    assert condition.operator is FilterOperator.CONTAINS
 
 @pytest.mark.parametrize(
     ("field", "operator", "value"),
@@ -53,6 +62,9 @@ def test_string_filters_accept_equality_operators(field, operator, value):
         ("mfr", "eq", "X"),
         ("fat", "lt", "1"),
         ("unknown", "eq", 1),
+        ("calories", "contains", 100),
+        ("mfr", "contains", "K"),
+        ("type", "contains", "C"),
     ],
 )
 def test_filter_condition_rejects_invalid_combinations(field, operator, value):

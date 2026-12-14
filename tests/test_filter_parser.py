@@ -33,6 +33,18 @@ def test_parses_multiple_filters_and_sort_options():
     assert options.sort_by is SortField.RATING
     assert options.sort_direction is SortDirection.DESC
 
+def test_parses_name_contains_filter():
+    options = parse_cereal_query({"name__contains": "corn"})
+
+    assert len(options.filters) == 1
+    assert options.filters[0].field is FilterField.NAME
+    assert options.filters[0].operator is FilterOperator.CONTAINS
+    assert options.filters[0].value == "corn"
+
+def test_rejects_contains_for_manufacturer():
+    with pytest.raises(ValueError, match="Invalid filter"):
+        parse_cereal_query({"mfr__contains": "K"})
+
 @pytest.mark.parametrize(
     "query_params",
     [
