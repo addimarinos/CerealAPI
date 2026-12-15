@@ -684,12 +684,6 @@ th.numeric {
   font-variant-numeric: tabular-nums;
 }
 
-.details-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-
 .auth-dialog {
   width: min(440px, calc(100% - 30px));
 }
