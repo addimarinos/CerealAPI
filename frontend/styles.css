@@ -18,6 +18,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   min-width: 320px;
   margin: 0;
@@ -73,7 +77,17 @@ button {
   font-weight: 500;
 }
 
-.topbar-note {
+.auth-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-user {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
@@ -437,7 +451,7 @@ select:focus {
 
 table {
   width: 100%;
-  min-width: 1560px;
+  min-width: 1010px;
   border-collapse: collapse;
   white-space: nowrap;
   text-align: left;
@@ -482,6 +496,21 @@ td.cereal-name {
   color: var(--ink);
   font-size: 12px;
   font-weight: 700;
+}
+
+.cereal-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cereal-link:hover {
+  color: var(--green-dark);
 }
 
 td.numeric,
@@ -597,6 +626,92 @@ th.numeric {
   font-size: 11px;
 }
 
+.picture-dialog {
+  width: min(820px, calc(100% - 30px));
+}
+
+.picture-content {
+  padding: 24px;
+}
+
+.cereal-details-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 20px;
+}
+
+.picture-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.picture-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.cereal-details h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 12px;
+  margin: 0 0 18px;
+  font-size: 12px;
+}
+
+.detail-list dt,
+.detail-list dd {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-list dt {
+  color: var(--muted);
+}
+
+.detail-list dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.details-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.auth-dialog {
+  width: min(440px, calc(100% - 30px));
+}
+
+.auth-fields {
+  display: grid;
+  gap: 13px;
+  margin-top: 16px;
+}
+
+.auth-fields input {
+  width: 100%;
+}
+
+#editor-notice {
+  margin: 0 0 16px;
+}
+
+#editor-login {
+  margin-left: 8px;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -645,8 +760,12 @@ th.numeric {
     padding: 0 18px;
   }
 
-  .topbar-note {
-    font-size: 10px;
+  .auth-user {
+    max-width: 90px;
+  }
+
+  .auth-controls .button {
+    padding: 0 9px;
   }
 
   .page {
@@ -754,6 +873,18 @@ th.numeric {
 
   .editor form {
     padding: 19px;
+  }
+
+  .picture-content {
+    padding: 19px;
+  }
+
+  .cereal-details-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .picture-preview img {
+    max-height: 220px;
   }
 
   .form-grid {

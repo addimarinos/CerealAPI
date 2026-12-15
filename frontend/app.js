@@ -67,8 +67,39 @@ const dialog = document.querySelector("#cereal-dialog");
 const cerealForm = document.querySelector("#cereal-form");
 const dialogTitle = document.querySelector("#dialog-title");
 const saveButton = document.querySelector("#save-cereal");
+const pictureDialog = document.querySelector("#picture-dialog");
+const pictureTitle = document.querySelector("#picture-title");
+const pictureStatus = document.querySelector("#picture-status");
+const picturePreview = document.querySelector("#picture-preview");
+const nutritionDetails = document.querySelector("#nutrition-details");
+const servingDetails = document.querySelector("#serving-details");
+const editorNotice = document.querySelector("#editor-notice");
+const editorNoticeMessage = document.querySelector("#editor-notice-message");
+const editorLogin = document.querySelector("#editor-login");
+const authDialog = document.querySelector("#auth-dialog");
+const authForm = document.querySelector("#auth-form");
+const authNotice = document.querySelector("#auth-notice");
+const authUsername = document.querySelector("#auth-username");
+const authPassword = document.querySelector("#auth-password");
+const authSubmit = document.querySelector("#submit-auth");
+const authUser = document.querySelector("#auth-user");
+const loginButton = document.querySelector("#login-button");
+const registerButton = document.querySelector("#register-button");
+const logoutButton = document.querySelector("#logout-button");
+const addCerealButton = document.querySelector("#add-cereal");
+const authStorageKey = "cereal-workbench-username";
 let cereals = [];
 let loading = false;
+let username = null;
+let authMode = "login";
+let authLoading = false;
+let returnToEditor = false;
+
+try {
+  username = localStorage.getItem(authStorageKey);
+} catch (error) {
+  console.warn("Unable to restore the account display state.", error);
+}
 
 const fieldNames = [
   "name",
@@ -108,6 +139,81 @@ function clearNotice() {
   notice.hidden = true;
   notice.textContent = "";
   notice.classList.remove("is-error");
+}
+
+function updateAuthControls() {
+  const signedIn = Boolean(username);
+  authUser.hidden = !signedIn;
+  authUser.textContent = signedIn ? `Signed in as ${username}` : "";
+  loginButton.hidden = signedIn;
+  registerButton.hidden = signedIn;
+  logoutButton.hidden = !signedIn;
+  addCerealButton.hidden = !signedIn;
+}
+
+function setAuthUser(value) {
+  username = value;
+  try {
+    if (username) {
+      localStorage.setItem(authStorageKey, username);
+    } else {
+      localStorage.removeItem(authStorageKey);
+    }
+  } catch (error) {
+    console.warn("Unable to persist the account display state.", error);
+  }
+  updateAuthControls();
+  renderCereals();
+}
+
+function setAuthMode(mode, accountName = "", message = "") {
+  authMode = mode;
+  authForm.reset();
+  authUsername.value = accountName;
+  authPassword.autocomplete = mode === "register" ? "new-password" : "current-password";
+  if (mode === "register") {
+    authPassword.minLength = 16;
+    authPassword.maxLength = 64;
+  } else {
+    authPassword.removeAttribute("minlength");
+    authPassword.removeAttribute("maxlength");
+  }
+  document.querySelector("#auth-title").textContent = mode === "register" ? "Register" : "Log in";
+  document.querySelector("#auth-intro").textContent = mode === "register"
+    ? "Choose a username of 2–50 characters and a password of 16–64 characters."
+    : "Log in to create, edit, and delete cereals.";
+  authSubmit.textContent = mode === "register" ? "Register" : "Log in";
+  authNotice.hidden = !message;
+  authNotice.textContent = message;
+  authNotice.classList.remove("is-error");
+}
+
+function openAuth(mode, reopenEditor = false) {
+  returnToEditor = reopenEditor;
+  setAuthMode(mode);
+  authDialog.showModal();
+  authUsername.focus();
+}
+
+function showAuthError(message) {
+  authNotice.textContent = message;
+  authNotice.classList.add("is-error");
+  authNotice.hidden = false;
+}
+
+function showEditorError(message, needsLogin = false) {
+  editorNoticeMessage.textContent = message;
+  editorLogin.hidden = !needsLogin;
+  editorNotice.classList.add("is-error");
+  editorNotice.hidden = false;
+}
+
+function handleWriteError(error, fallback) {
+  if (error.status === 401) {
+    setAuthUser(null);
+    return "Your session has expired or is no longer valid. Log in and try again.";
+  }
+  return error.message || fallback;
 }
 
 function addOption(select, value, label) {
@@ -250,6 +356,56 @@ function addCell(row, value, className = "") {
   return cell;
 }
 
+function renderDetails(list, cereal, fields) {
+  list.replaceChildren();
+  for (const [label, field] of fields) {
+    const term = document.createElement("dt");
+    const value = document.createElement("dd");
+    term.textContent = label;
+    value.textContent = formatValue(cereal[field], 6);
+    list.append(term, value);
+  }
+}
+
+function openPicture(cereal) {
+  pictureTitle.textContent = cereal.name;
+  pictureStatus.textContent = "Loading picture…";
+  pictureStatus.hidden = false;
+  renderDetails(nutritionDetails, cereal, [
+    ["Calories", "calories"],
+    ["Protein (g)", "protein"],
+    ["Fat (g)", "fat"],
+    ["Sodium (mg)", "sodium"],
+    ["Fiber (g)", "fiber"],
+    ["Carbohydrates (g)", "carbo"],
+    ["Sugars (g)", "sugars"],
+    ["Potassium (mg)", "potass"],
+    ["Vitamins (%)", "vitamins"],
+  ]);
+  renderDetails(servingDetails, cereal, [
+    ["Shelf", "shelf"],
+    ["Weight (oz)", "weight"],
+    ["Cups per serving", "cups"],
+    ["Rating", "rating"],
+  ]);
+
+  const image = document.createElement("img");
+  image.alt = `Picture of ${cereal.name}`;
+  image.hidden = true;
+  image.addEventListener("load", () => {
+    if (!image.isConnected || !pictureDialog.open) return;
+    image.hidden = false;
+    pictureStatus.hidden = true;
+  });
+  image.addEventListener("error", () => {
+    if (!image.isConnected || !pictureDialog.open) return;
+    pictureStatus.textContent = "Picture unavailable. It may be missing or could not be loaded.";
+  });
+  picturePreview.replaceChildren(image);
+  pictureDialog.showModal();
+  image.src = `/cereals/${encodeURIComponent(cereal.id)}/picture`;
+}
+
 function renderCereals() {
   cerealRows.replaceChildren();
   recordCount.textContent = String(cereals.length);
@@ -257,7 +413,7 @@ function renderCereals() {
   if (cereals.length === 0) {
     const row = document.createElement("tr");
     const cell = addCell(row, "No cereal records to display.", "table-message");
-    cell.colSpan = 18;
+    cell.colSpan = 12;
     cerealRows.append(row);
     return;
   }
@@ -265,7 +421,14 @@ function renderCereals() {
   for (const cereal of cereals) {
     const row = document.createElement("tr");
     addCell(row, String(cereal.id));
-    addCell(row, cereal.name, "cereal-name");
+    const nameCell = addCell(row, "", "cereal-name");
+    const nameButton = document.createElement("button");
+    nameButton.type = "button";
+    nameButton.className = "cereal-link";
+    nameButton.textContent = cereal.name;
+    nameButton.setAttribute("aria-label", `View details of ${cereal.name}`);
+    nameButton.addEventListener("click", () => openPicture(cereal));
+    nameCell.append(nameButton);
     addCell(row, `${manufacturerNames[cereal.mfr] || cereal.mfr} (${cereal.mfr})`);
 
     const typeCell = document.createElement("td");
@@ -282,28 +445,23 @@ function renderCereals() {
     addCell(row, formatValue(cereal.fiber), "numeric");
     addCell(row, formatValue(cereal.carbo), "numeric");
     addCell(row, formatValue(cereal.sugars, 0), "numeric");
-    addCell(row, formatValue(cereal.potass, 0), "numeric");
-    addCell(row, formatValue(cereal.vitamins, 0), "numeric");
-    addCell(row, formatValue(cereal.shelf, 0), "numeric");
-    addCell(row, formatValue(cereal.weight, 3), "numeric");
-    addCell(row, formatValue(cereal.cups, 3), "numeric");
-    addCell(row, formatValue(cereal.rating, 3), "numeric");
-
     const actions = document.createElement("td");
-    const actionGroup = document.createElement("div");
-    actionGroup.className = "row-actions";
-    const editButton = document.createElement("button");
-    editButton.type = "button";
-    editButton.className = "row-action";
-    editButton.textContent = "Edit";
-    editButton.addEventListener("click", () => openEditor(cereal));
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "row-action delete";
-    deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => deleteCereal(cereal));
-    actionGroup.append(editButton, deleteButton);
-    actions.append(actionGroup);
+    if (username) {
+      const actionGroup = document.createElement("div");
+      actionGroup.className = "row-actions";
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "row-action";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => openEditor(cereal));
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "row-action delete";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => deleteCereal(cereal));
+      actionGroup.append(editButton, deleteButton);
+      actions.append(actionGroup);
+    }
     row.append(actions);
     cerealRows.append(row);
   }
@@ -318,6 +476,7 @@ async function request(path, options = {}) {
   try {
     response = await fetch(`${baseUrl()}${path}`, {
       ...options,
+      credentials: "same-origin",
       headers: {
         Accept: "application/json",
         ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -339,6 +498,8 @@ async function request(path, options = {}) {
       const body = await response.json();
       if (typeof body.detail === "string") {
         message = body.detail;
+      } else if (Array.isArray(body.detail)) {
+        message = body.detail.map((item) => item.msg || JSON.stringify(item)).join("; ");
       } else if (body.detail) {
         message = JSON.stringify(body.detail);
       }
@@ -420,6 +581,8 @@ async function loadCerealById() {
 
 function openEditor(cereal = null) {
   cerealForm.reset();
+  editorNotice.hidden = true;
+  editorLogin.hidden = true;
   cerealForm.elements.id?.remove();
   dialogTitle.textContent = cereal ? "Edit cereal" : "Add a cereal";
   saveButton.textContent = cereal ? "Save changes" : "Save cereal";
@@ -472,9 +635,92 @@ async function deleteCereal(cereal) {
     showNotice(`${cereal.name} was deleted.`);
     await loadCereals();
   } catch (error) {
-    showNotice(error.message || "Unable to delete this cereal.", true);
+    showNotice(handleWriteError(error, "Unable to delete this cereal."), true);
   }
 }
+
+loginButton.addEventListener("click", () => openAuth("login"));
+registerButton.addEventListener("click", () => openAuth("register"));
+document.querySelector("#close-auth").addEventListener("click", () => {
+  if (!authLoading) authDialog.close();
+});
+document.querySelector("#cancel-auth").addEventListener("click", () => {
+  if (!authLoading) authDialog.close();
+});
+authDialog.addEventListener("cancel", (event) => {
+  if (authLoading) event.preventDefault();
+});
+authDialog.addEventListener("close", () => {
+  authPassword.value = "";
+  if (returnToEditor) {
+    returnToEditor = false;
+    dialog.showModal();
+  }
+});
+editorLogin.addEventListener("click", () => {
+  dialog.close();
+  openAuth("login", true);
+});
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (authLoading || !authForm.reportValidity()) return;
+  if (authMode === "login" && !window.isSecureContext) {
+    showAuthError("Log in requires HTTPS or a trusted local address so the session cookie can be used.");
+    return;
+  }
+
+  const accountName = authUsername.value;
+  const password = authPassword.value;
+  authLoading = true;
+  authSubmit.disabled = true;
+  authNotice.hidden = true;
+  try {
+    const user = await request(`/auth/${authMode}`, {
+      method: "POST",
+      body: JSON.stringify({ username: accountName, password }),
+    });
+    if (!user || typeof user.username !== "string" || !user.username) {
+      throw new Error("The API returned an unexpected account response.");
+    }
+    if (authMode === "register") {
+      setAuthMode("login", user.username, "Account created. Log in to continue.");
+      authPassword.focus();
+    } else {
+      setAuthUser(user.username);
+      editorNotice.hidden = true;
+      authDialog.close();
+      showNotice(`Logged in as ${user.username}.`);
+    }
+  } catch (error) {
+    showAuthError(error.message || "Unable to complete the account request.");
+  } finally {
+    authPassword.value = "";
+    authLoading = false;
+    authSubmit.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+  try {
+    await request("/auth/logout", { method: "POST" });
+    setAuthUser(null);
+    showNotice("You have logged out.");
+  } catch (error) {
+    showNotice(error.message || "Unable to log out.", true);
+  } finally {
+    logoutButton.disabled = false;
+  }
+});
+
+window.addEventListener("storage", (event) => {
+  if (event.key === authStorageKey || event.key === null) {
+    username = event.key === null ? null : event.newValue;
+    updateAuthControls();
+    renderCereals();
+  }
+});
 
 filterForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -499,6 +745,13 @@ document.querySelector("#clear-filters").addEventListener("click", () => {
 });
 
 document.querySelector("#refresh-cereals").addEventListener("click", loadCereals);
+document.querySelector("#close-picture").addEventListener("click", () => pictureDialog.close());
+pictureDialog.addEventListener("click", (event) => {
+  if (event.target === pictureDialog) pictureDialog.close();
+});
+pictureDialog.addEventListener("close", () => {
+  if (!pictureDialog.open) picturePreview.replaceChildren();
+});
 document.querySelector("#add-cereal").addEventListener("click", () => openEditor());
 document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
 document.querySelector("#cancel-dialog").addEventListener("click", () => dialog.close());
@@ -519,7 +772,10 @@ cerealForm.addEventListener("submit", async (event) => {
     showNotice(payload.id ? "Cereal changes were saved." : "Cereal was created.");
     await loadCereals();
   } catch (error) {
-    showNotice(error.message || "Unable to save this cereal.", true);
+    showEditorError(
+      handleWriteError(error, "Unable to save this cereal."),
+      error.status === 401,
+    );
   } finally {
     saveButton.disabled = false;
   }
@@ -529,5 +785,6 @@ dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 });
 
+updateAuthControls();
 addFilterRow();
 loadCereals();
